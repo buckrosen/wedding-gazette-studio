@@ -80,7 +80,7 @@
 <header class="topbar">
   <a href="./" class="brand">Wedding Gazette Studio</a>
   <div class="top-right">
-    <span class="badge-pill" id="pricePill">Founding Couple #1: $1 (Regular $19)</span>
+    <span class="badge-pill" id="pricePill">Free MP4 Evite · Pay What It's Worth Print Suite ($9–$29)</span>
     <span class="badge-pill" id="statusPill" style="background:#ECFDF5;color:#065F46;">Live Print &amp; Video Engine</span>
     <select id="langSelect" aria-label="Language" style="padding:5px 9px;border-radius:999px;border:1px solid var(--border);background:#fff;font:600 0.78rem inherit;">
       <option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option>
@@ -112,7 +112,12 @@
       </div>
 
       <button id="freeMp4Btn" type="button" class="btn-free">Download Free Animated Save-the-Date MP4</button>
-      <button id="buyBtn" type="button" class="btn-buy">Unlock 300-DPI Print Suite ZIP — $1 (Reg. $19)</button>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-top:12px;">
+        <button type="button" class="style-btn pwyw-w" data-c="900" style="text-align:center;"><strong>$9</strong><br/><span style="font-size:0.7rem;opacity:0.75;">Intimate</span></button>
+        <button type="button" class="style-btn pwyw-w active" data-c="1900" style="text-align:center;"><strong>$19</strong><br/><span style="font-size:0.7rem;opacity:0.75;">Suggested</span></button>
+        <button type="button" class="style-btn pwyw-w" data-c="2900" style="text-align:center;"><strong>$29</strong><br/><span style="font-size:0.7rem;opacity:0.75;">Supporter</span></button>
+      </div>
+      <button id="buyBtn" type="button" class="btn-buy">Download 300-DPI Print Suite ZIP — $19</button>
 
       <div class="included-box">
         <strong>Included in your instant Print Suite ZIP:</strong><br/>
@@ -179,7 +184,7 @@ let state = {
   view: "invite",
   sessionId: "",
   genomeId: "wedding_static",
-  priceCents: 100,
+  priceCents: 1900,
   firstActed: false
 };
 
@@ -250,8 +255,7 @@ function applyLang(lang) {
   document.getElementById("sub").textContent = t.sub;
   document.getElementById("freeMp4Btn").textContent = t.free;
   const usd = Math.round(state.priceCents / 100);
-  const reg = usd < 19 ? " (Reg. $19)" : "";
-  document.getElementById("buyBtn").textContent = `${t.buy} — $${usd}${reg}`;
+  document.getElementById("buyBtn").textContent = `${t.buy} — $${usd}`;
 }
 
 async function compileWedding() {
@@ -319,7 +323,7 @@ document.getElementById("buyBtn").addEventListener("click", async () => {
     if (!comp || !comp.ok) { note.textContent = "Compile error — please retry."; return; }
     const res = await fetch(API_BASE + "/api/checkout", {
       method: "POST", headers: {"Content-Type":"application/json"},
-      body: JSON.stringify({ session_id: state.sessionId, kit_id: comp.kit_id, tier: "single" })
+      body: JSON.stringify({ session_id: state.sessionId, kit_id: comp.kit_id, tier: "single", custom_price_cents: state.priceCents })
     });
     const chk = await res.json();
     if (chk.checkout_url) window.location.href = chk.checkout_url;
@@ -338,11 +342,7 @@ async function init() {
     if (b.ok) {
       state.sessionId = b.session_id;
       state.genomeId = b.genome_id;
-      state.priceCents = b.pricing.price_cents;
-      const usd = Math.round(state.priceCents / 100);
-      document.getElementById("pricePill").textContent = b.pricing.escalator_active
-        ? `Founding Couple #${b.pricing.sale_number}: $${usd} (Next pays $${Math.round(b.pricing.next_price_cents/100)} · Reg. $19)`
-        : `Complete 300-DPI Suite: $${usd}`;
+      applyLang(state.lang);
       applyLang(state.lang);
       track("page_load", "wedding_standalone");
     }
@@ -350,6 +350,12 @@ async function init() {
     document.getElementById("statusPill").textContent = "Preview Mode";
   }
 }
+document.querySelectorAll(".pwyw-w").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".pwyw-w").forEach(x => x.classList.remove("active"));
+  b.classList.add("active");
+  state.priceCents = Number(b.dataset.c || 1900);
+  applyLang(state.lang);
+}));
 init();
 </script>
 </body>
